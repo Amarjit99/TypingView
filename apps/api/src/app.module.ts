@@ -27,6 +27,8 @@ import { ChatModule } from './modules/chat/chat.module';
 import { OrganizationsModule } from './modules/organizations/organizations.module';
 import { AdminModule } from './modules/admin/admin.module';
 import { AnalyticsModule } from './modules/analytics/analytics.module';
+import { MonitoringModule } from './modules/monitoring/monitoring.module';
+import { MetricsInterceptor } from './modules/monitoring/metrics.interceptor';
 import { ChallengesModule } from './modules/challenges/challenges.module';
 import { PaymentsModule } from './modules/payments/payments.module';
 import { SearchModule } from './modules/search/search.module';
@@ -93,6 +95,7 @@ import { config } from './config/app.config';
     OrganizationsModule,
     AdminModule,
     AnalyticsModule,
+    MonitoringModule,
     ChallengesModule,
     PaymentsModule,
     SearchModule,
@@ -106,7 +109,15 @@ import { config } from './config/app.config';
     SupportModule,
     PublicApiModule,
   ],
-  providers: [ChatGateway, TypingGateway, NotificationGateway],
+  providers: [
+    ChatGateway,
+    TypingGateway,
+    NotificationGateway,
+    {
+      provide: 'APP_INTERCEPTOR',
+      useClass: MetricsInterceptor,
+    },
+  ],
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {
