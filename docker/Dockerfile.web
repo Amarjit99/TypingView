@@ -1,0 +1,78 @@
+# Stage 1: Install all dependencies
+FROM node:20-alpine AS deps
+LABEL stage=deps
+
+RUN apk add --no-cache libc6-compat openssl
+
+RUN npm install -g pnpm@11.15.0
+
+WORKDIR /app
+
+COPY package.json pnpm-workspace.yaml pnpm-lock.yaml .npmrc turbo.json ./
+COPY apps/web/package.json ./apps/web/
+COPY packages/types/package.json ./packages/types/
+COPY packages/utils/package.json ./packages/utils/
+COPY packages/validation/package.json ./packages/validation/
+COPY packages/ui/package.json ./packages/ui/
+COPY packages/shared/types ./packages/shared/types
+COPY packages/shared/utils ./packages/shared/utils
+COPY packages/shared/validation ./packages/shared/validation
+
+RUN pnpm install --frozen-lockfile --prefer-offline
+
+# Stage 2: Build
+FROM node:20-alpine AS builder
+LABEL stage=builder
+
+RUN apk add --no-cache libc6-compat openssl
+
+RUN npm install -g pnpm@11.15.0
+
+WORKDIR /app
+
+COPY --from=deps /app/node_modules ./node_modules
+COPY . .
+
+ENV NODE_ENV=production
+ENV NEXT_TELEMETRY_DISABLED=1
+
+RUN pnpm --filter @typingmaster/types build
+RUN pnpm --filter @typingmaster/utils build
+RUN pnpm --filter @typingmaster/validation build
+RUN pnpm --filter @typingmaster/web build
+
+# Stage 3: Production
+FROM node:20-alpine AS runner
+LABEL stage=runner
+
+RUN apk add --no-cache libc6-compat
+
+RUN addgroup --system --gid 1001 nodejs
+RUN adduser --system --uid 1001 appuser
+
+RUN npm install -g pnpm@11.15.0
+
+WORKDIR /app
+
+ENV NODE_ENV=production
+ENV NEXT_TELEMETRY_DISABLED=1
+
+COPY --from=deps /app/pnpm-lock.yaml ./
+COPY --from=deps /app/package.json ./
+COPY --from=deps /app/pnpm-workspace.yaml ./
+
+RUN pnpm deploy --filter=@typingmaster/web --prod ./prod
+
+COPY --from=builder /app/apps/web/.next ./prod/.next
+COPY --from=builder /app/apps/web/public ./prod/public
+COPY --from=builder /app/apps/web/next.config.ts ./prod/
+COPY --from=builder /app/apps/web/package.json ./prod/
+
+USER appuser
+
+EXPOSE 3000
+
+HEALTHCHECK --interval=30s --timeout=10s --start-period=40s --retries=3 \
+  CMD wget --no-verbose --tries=1 --spider http://localhost:3000/api/health || exit 1
+
+CMD ["node", "prod/node_modules/.bin/next", "start", "-p", "3000"]

@@ -1,0 +1,36 @@
+{
+  "name": "typingmaster-ai",
+  "version": "1.0.0",
+  "private": true,
+  "description": "TypingMaster AI - Enterprise SaaS Typing Learning Platform",
+  "scripts": {
+    "dev": "turbo dev",
+    "build": "turbo build",
+    "start": "turbo start",
+    "lint": "turbo lint",
+    "test": "turbo test",
+    "test:e2e": "turbo test:e2e",
+    "format": "prettier --write \"**/*.{ts,tsx,js,jsx,json,md}\"",
+    "clean": "turbo clean && rm -rf node_modules",
+    "db:generate": "pnpm --filter @typingmaster/database generate",
+    "db:push": "pnpm --filter @typingmaster/database push",
+    "db:migrate": "pnpm --filter @typingmaster/database migrate",
+    "db:seed": "pnpm --filter @typingmaster/database seed",
+    "typecheck": "turbo typecheck"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "eslint": "^9.15.0",
+    "prettier": "^3.4.0",
+    "turbo": "^2.3.0",
+    "typescript": "^5.7.0"
+  },
+  "engines": {
+    "node": ">=20.0.0",
+    "pnpm": ">=9.0.0"
+  },
+  "packageManager": "pnpm@11.15.0",
+  "dependencies": {
+    "stripe": "^22.3.2"
+  }
+}

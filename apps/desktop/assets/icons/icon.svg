@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0f0c29"/>
+      <stop offset="50%" stop-color="#302b63"/>
+      <stop offset="100%" stop-color="#24243e"/>
+    </linearGradient>
+    <linearGradient id="sword" x1="0.5" y1="0" x2="0.5" y2="1">
+      <stop offset="0%" stop-color="#f7971e"/>
+      <stop offset="100%" stop-color="#ffd200"/>
+    </linearGradient>
+    <linearGradient id="keycap" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#667eea"/>
+      <stop offset="100%" stop-color="#764ba2"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="80" fill="url(#bg)"/>
+  <rect x="64" y="320" width="384" height="112" rx="16" fill="url(#keycap)" opacity="0.3"/>
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <rect x="80" y="332" width="64" height="40" rx="8" fill="url(#keycap)"/>
+    <rect x="160" y="332" width="64" height="40" rx="8" fill="url(#keycap)"/>
+    <rect x="240" y="332" width="64" height="40" rx="8" fill="url(#keycap)"/>
+    <rect x="320" y="332" width="64" height="40" rx="8" fill="url(#keycap)"/>
+    <rect x="120" y="380" width="64" height="40" rx="8" fill="url(#keycap)"/>
+    <rect x="200" y="380" width="64" height="40" rx="8" fill="url(#keycap)"/>
+    <rect x="280" y="380" width="64" height="40" rx="8" fill="url(#keycap)"/>
+  </g>
+  <g transform="translate(256, 160)">
+    <rect x="-8" y="-140" width="16" height="200" rx="8" fill="url(#sword)"/>
+    <polygon points="0,-160 -20,-120 20,-120" fill="url(#sword)"/>
+    <rect x="-24" y="40" width="48" height="16" rx="6" fill="url(#sword)"/>
+    <rect x="-28" y="56" width="56" height="12" rx="6" fill="url(#sword)"/>
+  </g>
+  <circle cx="256" cy="100" r="16" fill="#ffd200" opacity="0.15"/>
+  <circle cx="256" cy="100" r="8" fill="#ffd200" opacity="0.3"/>
+</svg>

@@ -1,0 +1,19 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+
+allowBuilds:
+  '@prisma/client': set this to true or false
+  '@prisma/engines': false
+  '@sentry/profiling-node': set this to true or false
+  prisma: false
+
+onlyBuiltDependencies:
+  - "@prisma/client"
+  - "prisma"
+  - "esbuild"
+  - "sharp"
+  - "@apollo/protobufjs"
+  - "@scarf/scarf"
+  - "aws-sdk"
+  - "unrs-resolver"

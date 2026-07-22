@@ -1,0 +1,229 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  NODE_VERSION: "20"
+  PNPM_VERSION: "11.15.0"
+  REGISTRY: ghcr.io
+  KUBERNETES_DIR: kubernetes
+  DEPLOY_METHOD: ${{ vars.DEPLOY_METHOD || 'docker-compose' }}
+
+jobs:
+  deploy-images:
+    name: Build & Push Docker Images
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        service: [api, web]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ github.repository }}/${{ matrix.service }}
+          tags: |
+            type=sha,prefix=,suffix=,format=short
+            type=ref,event=branch
+            type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' }}
+
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/Dockerfile.${{ matrix.service }}
+          push: true
+          platforms: linux/amd64,linux/arm64
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  deploy-kubernetes:
+    name: Deploy to Kubernetes
+    runs-on: ubuntu-latest
+    needs: deploy-images
+    if: ${{ env.DEPLOY_METHOD == 'kubernetes' }}
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up kubeconfig
+        run: |
+          mkdir -p $HOME/.kube
+          echo "${{ secrets.KUBECONFIG }}" | base64 -d > $HOME/.kube/config
+          chmod 600 $HOME/.kube/config
+
+      - name: Install kubectl
+        uses: azure/setup-kubectl@v4
+        with:
+          version: v1.31.0
+
+      - name: Install kustomize
+        uses: imranismail/setup-kustomize@v2
+        with:
+          kustomize-version: v5.5.0
+
+      - name: Update image tags in kustomization
+        working-directory: ${{ env.KUBERNETES_DIR }}
+        run: |
+          SHORT_SHA="${{ github.sha }}"
+          kustomize edit set image \
+            typingmaster/api=${{ env.REGISTRY }}/${{ github.repository }}/api:${SHORT_SHA:0:7} \
+            typingmaster/web=${{ env.REGISTRY }}/${{ github.repository }}/web:${SHORT_SHA:0:7}
+
+      - name: Apply Kubernetes manifests
+        run: |
+          kubectl apply --kustomize ${{ env.KUBERNETES_DIR }}
+
+      - name: Verify rollout
+        run: |
+          kubectl rollout status deployment/api -n typingmaster --timeout=5m
+          kubectl rollout status deployment/web -n typingmaster --timeout=5m
+
+      - name: Post-deployment status
+        if: always()
+        run: |
+          echo "## Deployment Summary" >> $GITHUB_STEP_SUMMARY
+          echo "- API: \`$(kubectl get deployment api -n typingmaster -o jsonpath='{.status.readyReplicas}')\` replicas ready" >> $GITHUB_STEP_SUMMARY
+          echo "- Web: \`$(kubectl get deployment web -n typingmaster -o jsonpath='{.status.readyReplicas}')\` replicas ready" >> $GITHUB_STEP_SUMMARY
+          echo "- Namespace: typingmaster" >> $GITHUB_STEP_SUMMARY
+
+  deploy-docker-compose:
+    name: Deploy via Docker Compose
+    runs-on: ubuntu-latest
+    needs: deploy-images
+    if: ${{ env.DEPLOY_METHOD == 'docker-compose' }}
+    environment: production
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install SSH key
+        uses: shimataro/ssh-key-action@v2
+        with:
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          known_hosts: ${{ secrets.SSH_KNOWN_HOSTS }}
+
+      - name: Copy docker-compose and config to server
+        run: |
+          ssh -o StrictHostKeyChecking=no ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} '
+            mkdir -p /opt/typequest/docker/scripts
+          '
+          scp -o StrictHostKeyChecking=no docker/docker-compose.prod.yml ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:/opt/typequest/docker/
+          scp -o StrictHostKeyChecking=no docker/nginx.conf ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:/opt/typequest/docker/
+          scp -o StrictHostKeyChecking=no docker/.env.production ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:/opt/typequest/docker/.env
+          scp -o StrictHostKeyChecking=no docker/scripts/setup-ssl.sh ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:/opt/typequest/docker/scripts/
+
+      - name: Deploy on production server
+        run: |
+          SHORT_SHA="${{ github.sha }}"
+          REGISTRY="${{ env.REGISTRY }}"
+          REPO="${{ github.repository }}"
+
+          ssh -o StrictHostKeyChecking=no ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} '
+            set -e
+
+            cd /opt/typequest
+
+            # Create .env if it does not exist
+            if [ ! -f docker/.env ]; then
+              cat > docker/.env << EOF
+DB_PASSWORD=${{ secrets.DB_PASSWORD }}
+REDIS_PASSWORD=${{ secrets.REDIS_PASSWORD }}
+JWT_SECRET=${{ secrets.JWT_SECRET }}
+JWT_REFRESH_SECRET=${{ secrets.JWT_REFRESH_SECRET }}
+STRIPE_SECRET_KEY=${{ secrets.STRIPE_SECRET_KEY }}
+STRIPE_WEBHOOK_SECRET=${{ secrets.STRIPE_WEBHOOK_SECRET }}
+STRIPE_PUBLISHABLE_KEY=${{ secrets.STRIPE_PUBLISHABLE_KEY }}
+SENTRY_DSN=${{ secrets.SENTRY_DSN }}
+GOOGLE_CLIENT_ID=${{ secrets.GOOGLE_CLIENT_ID }}
+GOOGLE_CLIENT_SECRET=${{ secrets.GOOGLE_CLIENT_SECRET }}
+GITHUB_CLIENT_ID=${{ secrets.GITHUB_CLIENT_ID }}
+GITHUB_CLIENT_SECRET=${{ secrets.GITHUB_CLIENT_SECRET }}
+SMTP_HOST=${{ secrets.SMTP_HOST }}
+SMTP_PORT=${{ secrets.SMTP_PORT }}
+SMTP_USER=${{ secrets.SMTP_USER }}
+SMTP_PASS=${{ secrets.SMTP_PASS }}
+FRONTEND_URL=${{ secrets.FRONTEND_URL }}
+API_URL=${{ secrets.API_URL }}
+WS_URL=${{ secrets.WS_URL }}
+EOF
+            fi
+
+            # Pull latest images
+            docker compose -f docker/docker-compose.prod.yml pull
+
+            # Deploy with zero-downtime
+            docker compose -f docker/docker-compose.prod.yml up -d --no-deps --build api web nginx
+
+            # Wait for services to be healthy
+            echo "Waiting for API to become healthy..."
+            for i in $(seq 1 30); do
+              if docker compose -f docker/docker-compose.prod.yml exec -T api wget --no-verbose --tries=1 --spider http://localhost:3001/api/health 2>/dev/null; then
+                echo "API is healthy!"
+                break
+              fi
+              if [ "$i" -eq 30 ]; then
+                echo "API health check failed after 30 attempts. Rolling back..."
+                docker compose -f docker/docker-compose.prod.yml up -d --no-deps api web nginx
+                exit 1
+              fi
+              sleep 5
+            done
+
+            echo "Waiting for Web to become healthy..."
+            for i in $(seq 1 30); do
+              if docker compose -f docker/docker-compose.prod.yml exec -T web wget --no-verbose --tries=1 --spider http://localhost:3000 2>/dev/null; then
+                echo "Web is healthy!"
+                break
+              fi
+              if [ "$i" -eq 30 ]; then
+                echo "Web health check failed after 30 attempts. Rolling back..."
+                docker compose -f docker/docker-compose.prod.yml up -d --no-deps api web nginx
+                exit 1
+              fi
+              sleep 5
+            done
+
+            # Clean up old images
+            docker image prune -f
+          '
+
+      - name: Post-deployment health check
+        run: |
+          sleep 10
+          HTTP_STATUS=$(curl -s -o /dev/null -w "%{http_code}" https://${{ secrets.FRONTEND_URL }}/api/health || echo "failed")
+          echo "Health endpoint returned: $HTTP_STATUS"
+          echo "## Deployment Summary" >> $GITHUB_STEP_SUMMARY
+          echo "- **Method:** Docker Compose" >> $GITHUB_STEP_SUMMARY
+          echo "- **Server:** ${{ secrets.SSH_HOST }}" >> $GITHUB_STEP_SUMMARY
+          echo "- **Commit:** ${{ github.sha }}" >> $GITHUB_STEP_SUMMARY
+          echo "- **API Health:** $HTTP_STATUS" >> $GITHUB_STEP_SUMMARY

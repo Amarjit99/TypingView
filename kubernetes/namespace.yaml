@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: typingmaster
+  labels:
+    name: typingmaster
+    environment: production
+    app.kubernetes.io/name: typingmaster-ai
+    app.kubernetes.io/managed-by: kustomize

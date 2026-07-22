@@ -1,0 +1,154 @@
+export enum UserRole {
+  GUEST = 'GUEST',
+  STUDENT = 'STUDENT',
+  TEACHER = 'TEACHER',
+  ORGANIZATION = 'ORGANIZATION',
+  ADMIN = 'ADMIN',
+  SUPER_ADMIN = 'SUPER_ADMIN',
+  SUPPORT = 'SUPPORT',
+  MODERATOR = 'MODERATOR',
+}
+
+export enum AuthProvider {
+  LOCAL = 'LOCAL',
+  GOOGLE = 'GOOGLE',
+  GITHUB = 'GITHUB',
+  MICROSOFT = 'MICROSOFT',
+  APPLE = 'APPLE',
+}
+
+export enum SubscriptionTier {
+  FREE = 'FREE',
+  BASIC = 'BASIC',
+  PRO = 'PRO',
+  ENTERPRISE = 'ENTERPRISE',
+}
+
+export enum SubscriptionStatus {
+  ACTIVE = 'ACTIVE',
+  CANCELLED = 'CANCELLED',
+  EXPIRED = 'EXPIRED',
+  PAST_DUE = 'PAST_DUE',
+  TRIALING = 'TRIALING',
+}
+
+export enum LessonType {
+  TIMED = 'TIMED',
+  QUOTE = 'QUOTE',
+  CODE = 'CODE',
+  PARAGRAPH = 'PARAGRAPH',
+  CUSTOM = 'CUSTOM',
+  STORY = 'STORY',
+  BOOK = 'BOOK',
+  AI_GENERATED = 'AI_GENERATED',
+  WEAK_KEY = 'WEAK_KEY',
+  WEAK_FINGER = 'WEAK_FINGER',
+}
+
+export enum Difficulty {
+  BEGINNER = 'BEGINNER',
+  EASY = 'EASY',
+  MEDIUM = 'MEDIUM',
+  HARD = 'HARD',
+  EXPERT = 'EXPERT',
+  MASTER = 'MASTER',
+}
+
+export enum KeyboardLayout {
+  QWERTY = 'QWERTY',
+  AZERTY = 'AZERTY',
+  QWERTZ = 'QWERTZ',
+  DVORAK = 'DVORAK',
+  COLEMAK = 'COLEMAK',
+  WORKMAN = 'WORKMAN',
+}
+
+export enum MatchType {
+  PUBLIC = 'PUBLIC',
+  PRIVATE = 'PRIVATE',
+  RANKED = 'RANKED',
+  UNRANKED = 'UNRANKED',
+  TOURNAMENT = 'TOURNAMENT',
+}
+
+export enum MatchStatus {
+  WAITING = 'WAITING',
+  COUNTDOWN = 'COUNTDOWN',
+  IN_PROGRESS = 'IN_PROGRESS',
+  FINISHED = 'FINISHED',
+  CANCELLED = 'CANCELLED',
+}
+
+export enum GameMode {
+  TIMED_15 = 'TIMED_15',
+  TIMED_30 = 'TIMED_30',
+  TIMED_60 = 'TIMED_60',
+  TIMED_120 = 'TIMED_120',
+  WORDS_10 = 'WORDS_10',
+  WORDS_25 = 'WORDS_25',
+  WORDS_50 = 'WORDS_50',
+  QUOTE = 'QUOTE',
+  CODE = 'CODE',
+  STORY = 'STORY',
+  CUSTOM = 'CUSTOM',
+}
+
+export enum AchievementCategory {
+  SPEED = 'SPEED',
+  ACCURACY = 'ACCURACY',
+  STREAK = 'STREAK',
+  LESSONS = 'LESSONS',
+  MULTIPLAYER = 'MULTIPLAYER',
+  SOCIAL = 'SOCIAL',
+  SPECIAL = 'SPECIAL',
+}
+
+export enum BadgeRarity {
+  COMMON = 'COMMON',
+  UNCOMMON = 'UNCOMMON',
+  RARE = 'RARE',
+  EPIC = 'EPIC',
+  LEGENDARY = 'LEGENDARY',
+}
+
+export enum NotificationType {
+  FRIEND_REQUEST = 'FRIEND_REQUEST',
+  FRIEND_ACCEPT = 'FRIEND_ACCEPT',
+  CHALLENGE = 'CHALLENGE',
+  ACHIEVEMENT = 'ACHIEVEMENT',
+  LEVEL_UP = 'LEVEL_UP',
+  TOURNAMENT = 'TOURNAMENT',
+  SUBSCRIPTION = 'SUBSCRIPTION',
+  SYSTEM = 'SYSTEM',
+  MESSAGE = 'MESSAGE',
+}
+
+export enum TournamentStatus {
+  UPCOMING = 'UPCOMING',
+  REGISTRATION = 'REGISTRATION',
+  IN_PROGRESS = 'IN_PROGRESS',
+  COMPLETED = 'COMPLETED',
+  CANCELLED = 'CANCELLED',
+}
+
+export enum CertificateLevel {
+  BRONZE = 'BRONZE',
+  SILVER = 'SILVER',
+  GOLD = 'GOLD',
+  PLATINUM = 'PLATINUM',
+  DIAMOND = 'DIAMOND',
+}
+
+export enum EventStatus {
+  DRAFT = 'DRAFT',
+  ACTIVE = 'ACTIVE',
+  COMPLETED = 'COMPLETED',
+  CANCELLED = 'CANCELLED',
+}
+
+export enum ChallengeType {
+  DAILY = 'DAILY',
+  WEEKLY = 'WEEKLY',
+  MONTHLY = 'MONTHLY',
+  EVENT = 'EVENT',
+}

@@ -1,0 +1,35 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: typingmaster
+
+resources:
+  - namespace.yaml
+  - configmap.yaml
+  - secrets.yaml
+  - postgres.yaml
+  - redis.yaml
+  - api.yaml
+  - web.yaml
+  - ingress.yaml
+
+commonLabels:
+  app.kubernetes.io/name: typingmaster-ai
+  app.kubernetes.io/managed-by: kustomize
+
+commonAnnotations:
+  app.kubernetes.io/version: 1.0.0
+
+images:
+  - name: typingmaster/api
+    newName: ghcr.io/typingmaster-ai/api
+    newTag: latest
+  - name: typingmaster/web
+    newName: ghcr.io/typingmaster-ai/web
+    newTag: latest
+
+configMapGenerator:
+  - name: typingmaster-config
+    behavior: merge
+    literals:
+      - NODE_ENV=production
