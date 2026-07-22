@@ -1,0 +1,13 @@
+{
+  "name": "@typequest/load-tests",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "test:auth": "k6 run scenarios/auth.js",
+    "test:api": "k6 run scenarios/api.js",
+    "test:typing": "k6 run scenarios/typing.js",
+    "test:arena": "k6 run scenarios/arena.js",
+    "test:stress": "k6 run scenarios/stress.js",
+    "test:all": "k6 run scenarios/full-suite.js"
+  }
+}
