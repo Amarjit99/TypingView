@@ -1,0 +1,11 @@
+version: '3.8'
+
+networks:
+  monitoring:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/16
+    labels:
+      com.typequest.network: "monitoring"
+      com.typequest.description: "Shared network for monitoring services"
