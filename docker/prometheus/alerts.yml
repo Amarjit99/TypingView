@@ -1,0 +1,47 @@
+groups:
+  - name: typequest_alerts
+    rules:
+      - alert: HighErrorRate
+        expr: rate(typequest_api_requests_total{status=~"5.."}[5m]) > 0.05
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "High error rate on API"
+          description: "Error rate is {{ $value | humanizePercentage }}"
+
+      - alert: HighResponseTime
+        expr: histogram_quantile(0.95, rate(typequest_api_duration_seconds_bucket[5m])) > 2
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High response time"
+          description: "P95 response time is {{ $value }}s"
+
+      - alert: HighMemoryUsage
+        expr: process_resident_memory_bytes / 1024 / 1024 > 500
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High memory usage"
+          description: "Memory usage is {{ $value | humanize }}"
+
+      - alert: LowActiveUsers
+        expr: typequest_active_users < 10
+        for: 30m
+        labels:
+          severity: info
+        annotations:
+          summary: "Low active users"
+          description: "Active users dropped to {{ $value }}"
+
+      - alert: WebSocketDrop
+        expr: rate(typequest_ws_connections_active[5m]) < -1
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "WebSocket connections dropping"
+          description: "WS connections dropping at rate of {{ $value }}/s"
